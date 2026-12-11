@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>For Priyanka</title>
+<meta name="description" content="A little something I made for you. Open it with the sound on.">
+<meta property="og:title" content="For Priyanka">
+<meta property="og:description" content="A little something I made for you. Open it with the sound on.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://demodump342-prog.github.io/for-priyanka/assets/preview.jpg">
+<meta name="theme-color" content="#0d0b2b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="paint" role="img" aria-label="A portrait of Priyanka, painted by butterflies"></canvas>
+
+<div class="clouds" aria-hidden="true">
+  <i class="cl c1"></i><i class="cl c2"></i><i class="cl c3"></i><i class="cl c4"></i><i class="cl c5"></i><i class="cl c6"></i>
+</div>
+<div class="cloud-far" aria-hidden="true"><i class="cl f1"></i><i class="cl f2"></i></div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<p id="whisper" class="whisper">a few butterflies have something to show you…</p>
+
+<header id="title" class="title">
+  <p class="eyebrow">Happy Birthday</p>
+  <h1>Priyanka</h1>
+</header>
+
+<div id="bottomBar" class="bottom-bar">
+  <p class="hint">Move around. Someone's keeping an eye on you.</p>
+  <button id="letterBtn" class="btn" type="button">Read your letter</button>
+</div>
+
+<section id="intro" class="intro">
+  <svg class="intro-fly" viewBox="-24 -24 48 48" aria-hidden="true">
+    <defs>
+      <radialGradient id="wg" cx="30%" cy="40%" r="80%">
+        <stop offset="0" stop-color="#ffffff"/>
+        <stop offset="0.5" stop-color="#ffb3d9"/>
+        <stop offset="1" stop-color="#b98cff"/>
+      </radialGradient>
+    </defs>
+    <g class="wing wing-r"><path d="M0,-1 C5,-17 21,-20 20,-6 C19,0 9,2 0,1Z M0,1 C10,2 18,8 13,16 C9,20 3,12 0,4Z" fill="url(#wg)"/></g>
+    <g class="wing wing-l"><path d="M0,-1 C5,-17 21,-20 20,-6 C19,0 9,2 0,1Z M0,1 C10,2 18,8 13,16 C9,20 3,12 0,4Z" fill="url(#wg)"/></g>
+    <ellipse cx="0" cy="2" rx="1.6" ry="9" fill="#4a2c5e"/>
+  </svg>
+  <p class="intro-for">for</p>
+  <h2 class="intro-name">Priyanka</h2>
+  <p class="intro-sound">turn your sound on</p>
+  <button id="openBtn" class="btn btn-glow" type="button" disabled>Getting it ready…</button>
+</section>
+
+<div id="letter" class="letter" role="dialog" aria-modal="true" aria-labelledby="letterTitle" hidden>
+  <article class="paper">
+    <button id="closeLetter" class="close" type="button" aria-label="Close letter">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <h2 id="letterTitle" style="--i:0">Dear Priyanka,</h2>
+    <p style="--i:1">I tried writing this a few times, and every version came out too serious. So here's the simple truth.</p>
+    <p style="--i:2">You make ordinary days feel like ones I want to remember. Even this photo, chin on your hand, that little smile like you know something I don't, gets me every single time.</p>
+    <p style="--i:3">So I made you a small sky of your own. Every butterfly in it is one tiny reason I'm glad you exist.</p>
+    <p style="--i:4">Happy birthday. I hope this year is gentle with you, full of laughter, and brings you all the things you quietly wish for.</p>
+    <p class="sign" style="--i:5">Yours, always</p>
+    <button id="replayBtn" class="link-btn" type="button" style="--i:6">Watch the butterflies again</button>
+  </article>
+</div>
+
+<button id="soundBtn" class="sound" type="button" aria-label="Mute music" hidden>
+  <svg class="on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+  <svg class="off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+</button>
+
+<script src="js/music.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
