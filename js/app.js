@@ -4,13 +4,11 @@
   // ---------- configuration ----------
   const PHOTO_SRC = 'assets/photo.jpg';
   const MASK_SRC = 'assets/mask.png';
-  // Eye openings in photo pixels (centre, radii, tilt in radians)
+  // Eye positions in photo pixels (used to aim the gentle head tilt)
   const EYES = [
     { cx: 359, cy: 386, rx: 40, ry: 13, ang: 0.24 },
     { cx: 498, cy: 405, rx: 33, ry: 14, ang: 0.16 },
   ];
-  const GAZE_X = 9;    // max iris travel along the eye, photo px
-  const GAZE_Y = 3.5;  // max iris travel across the eye
   const FACE = { cx: 430, cy: 430, rx: 165, ry: 215 }; // finer brushwork here
 
   // ---------- setup ----------
@@ -47,9 +45,9 @@
   // ---------- butterfly sprites ----------
   const VARIANTS = [
     ['#ffe3f1', '#ff9fd0', '#c2569a'],
-    ['#ffffff', '#f1dcff', '#a77fd6'],
-    ['#ece3ff', '#b9a0ff', '#6d55c9'],
-    ['#fff0dc', '#ffc08f', '#c97a4a'],
+    ['#ffffff', '#ffd3ea', '#e07ab3'],
+    ['#fff0f7', '#ffb3d6', '#d0609e'],
+    ['#f6eaff', '#dcb6ff', '#9f6fd8'],
   ];
   const FRAMES = 8, SPR = 64;
 
@@ -94,20 +92,34 @@
     skyBg = document.createElement('canvas');
     skyBg.width = sky.width; skyBg.height = sky.height;
     const x = skyBg.getContext('2d');
+    // starry blue night at the top, melting into pink twilight near the clouds
     const g = x.createLinearGradient(0, 0, 0, skyBg.height);
-    g.addColorStop(0, '#0a0924');
-    g.addColorStop(0.45, '#1b185a');
-    g.addColorStop(0.75, '#3a31a0');
-    g.addColorStop(1, '#6a5dd4');
+    g.addColorStop(0, '#080a2c');
+    g.addColorStop(0.38, '#16195a');
+    g.addColorStop(0.6, '#3d2a78');
+    g.addColorStop(0.8, '#a2488f');
+    g.addColorStop(1, '#f39ac2');
     x.fillStyle = g; x.fillRect(0, 0, skyBg.width, skyBg.height);
-    const r = x.createRadialGradient(skyBg.width * 0.5, skyBg.height * 0.42, 0, skyBg.width * 0.5, skyBg.height * 0.42, Math.max(skyBg.width, skyBg.height) * 0.55);
-    r.addColorStop(0, 'rgba(150, 120, 255, 0.22)'); r.addColorStop(1, 'rgba(150, 120, 255, 0)');
+    // soft pink halo behind her so the portrait melts into the sky
+    const cx = (SW ? L.x + L.w / 2 : W / 2) * DPR, cy = (SW ? L.y + L.h * 0.42 : H * 0.45) * DPR;
+    const rad = (SW ? Math.max(L.w, L.h) * 0.75 : Math.max(W, H) * 0.5) * DPR;
+    const r = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    r.addColorStop(0, 'rgba(255, 150, 205, 0.42)');
+    r.addColorStop(0.45, 'rgba(240, 120, 200, 0.18)');
+    r.addColorStop(1, 'rgba(200, 110, 220, 0)');
     x.fillStyle = r; x.fillRect(0, 0, skyBg.width, skyBg.height);
   }
+  let bokeh = [];
   function initStars() {
     const n = Math.round(clamp((W * H) / 4500, 120, 340));
     stars = [];
-    for (let i = 0; i < n; i++) stars.push({ x: Math.random(), y: Math.pow(Math.random(), 1.3) * 0.85, r: rand(0.4, 1.5), p: rand(0, 6.28), sp: rand(0.5, 2) });
+    for (let i = 0; i < n; i++) stars.push({ x: Math.random(), y: Math.pow(Math.random(), 1.6) * 0.8, r: rand(0.4, 1.5), p: rand(0, 6.28), sp: rand(0.5, 2) });
+    bokeh = [];
+    const nb = coarse ? 16 : 24;
+    for (let i = 0; i < nb; i++) bokeh.push(newBokeh(rand(0.3, 1.05)));
+  }
+  function newBokeh(y) {
+    return { x: Math.random(), y, r: rand(8, 34), a: rand(0.07, 0.2), sp: rand(5, 14), sw: rand(0.3, 0.9), ph: rand(0, 6.28), c: Math.random() < 0.7 ? '255,170,215' : '255,235,245' };
   }
   function drawSky(dt) {
     sctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -120,6 +132,21 @@
       sctx.beginPath(); sctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); sctx.fill();
     }
     sctx.globalAlpha = 1;
+    // drifting pink bokeh lights
+    for (let i = 0; i < bokeh.length; i++) {
+      const b = bokeh[i];
+      b.y -= (b.sp * dt) / H;
+      if (b.y < 0.25) { bokeh[i] = newBokeh(1.08); continue; }
+      const bx = b.x * W + Math.sin(now * b.sw + b.ph) * 18, by = b.y * H;
+      const fade = clamp((b.y - 0.25) / 0.2, 0, 1);
+      const gr = sctx.createRadialGradient(bx, by, 0, bx, by, b.r);
+      gr.addColorStop(0, `rgba(${b.c},${b.a * fade})`);
+      gr.addColorStop(0.7, `rgba(${b.c},${b.a * 0.6 * fade})`);
+      gr.addColorStop(1, `rgba(${b.c},0)`);
+      sctx.fillStyle = gr;
+      sctx.beginPath(); sctx.arc(bx, by, b.r, 0, Math.PI * 2); sctx.fill();
+    }
+    sctx.fillStyle = '#fff';
     if (!shooting && now > nextShoot) {
       shooting = { x: rand(0.3, 1.0) * W, y: rand(0.02, 0.3) * H, vx: -rand(520, 760), vy: rand(180, 300), life: 0 };
       nextShoot = now + rand(6, 13);
@@ -141,7 +168,6 @@
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
     for (const c of [sky, paint, fx]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }
-    buildSky(); initStars();
     if (SW) {
       const aspect = SW / SH;
       const top = H * 0.15, avail = H * 0.84;
@@ -150,6 +176,7 @@
       paint.style.transformOrigin = `${L.x + L.w / 2}px ${L.y + L.h * 0.5}px`;
       rebuildDabs();
     }
+    buildSky(); initStars();
   }
   let resizeTimer = null;
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 120); });
@@ -162,9 +189,16 @@
     SW = img.naturalWidth; SH = img.naturalHeight;
     photoCanvas = document.createElement('canvas'); photoCanvas.width = SW; photoCanvas.height = SH;
     photoCtx = photoCanvas.getContext('2d', { willReadFrequently: true });
-    photoCtx.filter = 'saturate(1.08) contrast(1.03) brightness(1.04)';
     photoCtx.drawImage(img, 0, 0);
-    photoCtx.filter = 'none';
+    // soft dreamy glow (bloom) where the browser supports canvas filters
+    if (typeof photoCtx.filter === 'string') {
+      photoCtx.save();
+      photoCtx.filter = 'blur(14px)';
+      photoCtx.globalCompositeOperation = 'screen';
+      photoCtx.globalAlpha = 0.2;
+      photoCtx.drawImage(img, 0, 0);
+      photoCtx.restore();
+    }
     const pd = photoCtx.getImageData(0, 0, SW, SH), p = pd.data;
     const mc = document.createElement('canvas'); mc.width = SW; mc.height = SH;
     const mx = mc.getContext('2d'); mx.drawImage(mask, 0, 0, SW, SH);
@@ -176,54 +210,27 @@
       for (let x = 0; x < SW; x++) {
         const i = y * SW + x, o = i * 4;
         const fx0 = smooth(clamp(Math.min(x, SW - 1 - x) / (SW * 0.07), 0, 1));
-        const a = smooth(clamp((md[o] / 255 - 0.3) / 0.45, 0, 1)) * fy * fx0;
+        const a = smooth(clamp((md[o] / 255 - 0.25) / 0.55, 0, 1)) * fy * fx0;
+        // Instagram-style grade: brighter, a touch more contrast, richer colour, soft matte, pink tone
+        let r = p[o] / 255 * 1.07, g = p[o + 1] / 255 * 1.07, b = p[o + 2] / 255 * 1.07;
+        r = (r - 0.5) * 1.06 + 0.5; g = (g - 0.5) * 1.06 + 0.5; b = (b - 0.5) * 1.06 + 0.5;
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = l + (r - l) * 1.14; g = l + (g - l) * 1.14; b = l + (b - l) * 1.14;
+        r = 0.04 + r * 0.95 + 0.025; g = 0.03 + g * 0.95; b = 0.045 + b * 0.95 + 0.02;
+        // pink rim light toward the soft edges, so she blends into the sky
+        const rim = clamp((1 - a) * 1.2, 0, 1) * 0.55;
+        r += (1.0 - r) * rim; g += (0.68 - g) * rim; b += (0.86 - b) * rim;
+        p[o] = clamp(r, 0, 1) * 255; p[o + 1] = clamp(g, 0, 1) * 255; p[o + 2] = clamp(b, 0, 1) * 255;
         alphaMap[i] = a; p[o + 3] = Math.round(a * 255);
         lumMap[i] = (0.299 * p[o] + 0.587 * p[o + 1] + 0.114 * p[o + 2]) / 255;
       }
     }
     photoCtx.putImageData(pd, 0, 0);
     photoData = pd;
-    setupEyes();
     layout();
   }
 
-  // ---------- living eyes ----------
-  function setupEyes() {
-    for (const e of EYES) {
-      const c = Math.cos(e.ang), s = Math.sin(e.ang);
-      const hw = Math.ceil(Math.abs(e.rx * c) + Math.abs(e.ry * s)) + 2;
-      const hh = Math.ceil(Math.abs(e.rx * s) + Math.abs(e.ry * c)) + 2;
-      e.bx = Math.round(e.cx - hw); e.by = Math.round(e.cy - hh); e.bw = hw * 2; e.bh = hh * 2;
-      e.orig = photoCtx.getImageData(e.bx, e.by, e.bw, e.bh);
-      e.out = photoCtx.createImageData(e.bw, e.bh);
-      e.w = new Float32Array(e.bw * e.bh);
-      for (let y = 0; y < e.bh; y++) for (let x = 0; x < e.bw; x++) {
-        const dx = e.bx + x - e.cx, dy = e.by + y - e.cy;
-        const u = (dx * c + dy * s) / e.rx, v = (-dx * s + dy * c) / e.ry;
-        const d = Math.sqrt(u * u + v * v);
-        e.w[y * e.bw + x] = d < 0.5 ? 1 : d < 1 ? 1 - smooth((d - 0.5) / 0.5) : 0;
-      }
-    }
-  }
-  function warpEyes(gx, gy) {
-    for (const e of EYES) {
-      const c = Math.cos(e.ang), s = Math.sin(e.ang);
-      const ox = (gx * c + gy * s) * GAZE_X, oy = (-gx * s + gy * c) * GAZE_Y;
-      const ix = ox * c - oy * s, iy = ox * s + oy * c;
-      const src = e.orig.data, dst = e.out.data, bw = e.bw, bh = e.bh;
-      for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
-        const k = y * bw + x, w = e.w[k], o = k * 4;
-        if (w === 0) { dst[o] = src[o]; dst[o + 1] = src[o + 1]; dst[o + 2] = src[o + 2]; dst[o + 3] = src[o + 3]; continue; }
-        const sx = clamp(x - ix * w, 0, bw - 1.001), sy = clamp(y - iy * w, 0, bh - 1.001);
-        const x0 = sx | 0, y0 = sy | 0, fx0 = sx - x0, fy0 = sy - y0;
-        const i00 = (y0 * bw + x0) * 4, i10 = i00 + 4, i01 = i00 + bw * 4, i11 = i01 + 4;
-        for (let ch = 0; ch < 4; ch++) {
-          dst[o + ch] = (src[i00 + ch] * (1 - fx0) + src[i10 + ch] * fx0) * (1 - fy0) + (src[i01 + ch] * (1 - fx0) + src[i11 + ch] * fx0) * fy0;
-        }
-      }
-      photoCtx.putImageData(e.out, e.bx, e.by);
-    }
-  }
+  // ---------- gentle head tilt toward your finger ----------
   function updateGaze(dt) {
     const sx = L.x + ((EYES[0].cx + EYES[1].cx) / 2) * L.s;
     const sy = L.y + ((EYES[0].cy + EYES[1].cy) / 2) * L.s;
@@ -249,10 +256,6 @@
     const k = 1 - Math.pow(0.00004, dt);
     gaze.x += (gaze.tx - gaze.x) * k;
     gaze.y += (gaze.ty - gaze.y) * k;
-    if (Math.abs(gaze.x - gaze.wx) > 0.006 || Math.abs(gaze.y - gaze.wy) > 0.006) {
-      warpEyes(gaze.x, gaze.y);
-      gaze.wx = gaze.x; gaze.wy = gaze.y;
-    }
   }
 
   // ---------- painted dabs ----------
@@ -511,7 +514,7 @@
   function applyTilt() {
     if (liveF <= 0) { paint.style.transform = ''; return; }
     const br = Math.sin(now * 1.35) * 0.006 * liveF;
-    const ry = gaze.x * 4 * liveF, rx = -gaze.y * 2.5 * liveF;
+    const ry = gaze.x * 3 * liveF, rx = -gaze.y * 2 * liveF;
     paint.style.transform = `perspective(1400px) rotateY(${ry.toFixed(3)}deg) rotateX(${rx.toFixed(3)}deg) scale(${(1 + br).toFixed(4)}) translateY(${(-br * 40).toFixed(2)}px)`;
   }
 
