@@ -48,23 +48,46 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   position: fixed; z-index: 5; left: 0; right: 0;
   top: calc(env(safe-area-inset-top) + 2.2vh);
   text-align: center; pointer-events: none;
-  opacity: 0; transform: translateY(-10px) scale(0.98);
-  transition: opacity 2s ease, transform 2s ease;
 }
-.title.show { opacity: 1; transform: none; }
 .eyebrow {
   margin: 0; font-size: clamp(12px, 1.6vh, 15px); font-weight: 600;
   letter-spacing: 0.42em; text-transform: uppercase; color: #f1e6ff;
   text-shadow: 0 0 14px rgba(255, 170, 225, 0.7);
-  padding-left: 0.42em; margin-bottom: 6px;
+  padding-left: 0.42em; margin-bottom: 2px;
+  opacity: 0; transform: translateY(-6px); transition: opacity 1.6s ease, transform 1.6s ease;
 }
-.title h1 {
-  margin: 0; line-height: 1.12;
-  font-family: 'Great Vibes', cursive; font-weight: 400;
-  font-size: clamp(52px, min(11vw, 9vh), 92px);
-  color: #fff;
-  text-shadow: 0 0 22px rgba(255, 160, 220, 0.85), 0 0 60px rgba(160, 120, 255, 0.6);
+.title.eyebrow-in .eyebrow { opacity: 1; transform: none; }
+.name { margin: 0; font-size: inherit; line-height: 0; }
+.name-svg {
+  width: clamp(250px, min(68vw, 52vh), 500px); height: auto; overflow: visible;
+  filter: drop-shadow(0 0 10px rgba(255, 150, 210, 0.85)) drop-shadow(0 0 28px rgba(170, 120, 255, 0.5));
 }
+.name-text { font-family: 'Great Vibes', cursive; font-size: 132px; }
+.name-stroke {
+  fill: none; stroke: #ffe1f0; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round;
+  stroke-dasharray: 900; stroke-dashoffset: 900;
+}
+.title.writing .name-stroke { transition: stroke-dashoffset 3.6s ease-in-out; stroke-dashoffset: 0; }
+.name-fill { fill: url(#nameFill); opacity: 0; transition: opacity 1.6s ease; }
+.title.filled .name-fill { opacity: 1; }
+.title.filled .name-stroke { transition: opacity 1.6s ease; opacity: 0.35; }
+.name-sub {
+  margin: 2px 0 0; padding: 0 24px;
+  font-style: italic; font-size: clamp(16px, 2.1vh, 20px); color: #ffe6f3;
+  text-shadow: 0 0 12px rgba(255, 150, 210, 0.8);
+  opacity: 0; transform: translateY(6px); transition: opacity 1.8s ease, transform 1.8s ease;
+}
+.title.sub-in .name-sub { opacity: 1; transform: none; }
+
+/* the little butterfly that writes her name */
+.pen {
+  position: fixed; z-index: 7; left: 0; top: 0; width: 30px; height: 30px;
+  margin: -15px 0 0 -15px; pointer-events: none;
+  filter: drop-shadow(0 0 8px rgba(255, 170, 225, 0.95));
+  opacity: 0; transition: opacity 0.6s ease;
+}
+.pen.on { opacity: 1; }
+.pen.away { opacity: 0; transition: opacity 1.4s ease, transform 1.8s ease-in; }
 
 .bottom-bar {
   position: fixed; z-index: 6; left: 0; right: 0;
@@ -138,15 +161,20 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 .paper {
   position: relative; width: 100%; max-width: 520px; max-height: 86vh; overflow-y: auto;
   padding: 44px 34px 30px; border-radius: 18px;
-  background: linear-gradient(170deg, #fffaf4 0%, #fbeff0 100%);
-  color: #2e2442;
+  /* your photo together, softly washed so every word stays readable */
+  background:
+    linear-gradient(180deg, rgba(255, 244, 250, 0.5) 0%, rgba(255, 242, 249, 0.8) 30%, rgba(255, 240, 248, 0.88) 100%),
+    url('assets/us.jpg') 36% 18% / cover no-repeat,
+    #fbeff4;
+  color: #2a1f3d;
   box-shadow: 0 30px 80px rgba(8, 4, 30, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
   transform: translateY(16px) scale(0.98); transition: transform 0.6s cubic-bezier(.2,.8,.2,1);
   user-select: text; -webkit-user-select: text; touch-action: pan-y;
 }
 .letter.open .paper { transform: none; }
 .paper h2 { margin: 0 0 14px; font-family: 'Great Vibes', cursive; font-weight: 400; font-size: 44px; line-height: 1.1; color: #7b2f6a; }
-.paper p { margin: 0 0 14px; font-size: 20px; line-height: 1.55; }
+.paper p { margin: 0 0 14px; font-size: 20px; font-weight: 500; line-height: 1.55; text-shadow: 0 0 8px rgba(255, 246, 251, 0.95), 0 0 2px rgba(255, 246, 251, 0.9); }
+.paper h2, .paper .sign { text-shadow: 0 0 10px rgba(255, 246, 251, 0.95); }
 .paper .sign { margin: 22px 0 6px; text-align: right; font-family: 'Great Vibes', cursive; font-size: 36px; color: #7b2f6a; }
 .paper > * { opacity: 0; transform: translateY(8px); }
 .letter.open .paper > * { animation: lineIn 0.9s ease forwards; animation-delay: calc(0.25s + var(--i, 0) * 0.55s); }

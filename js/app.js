@@ -113,7 +113,10 @@
   function initStars() {
     const n = Math.round(clamp((W * H) / 4500, 120, 340));
     stars = [];
-    for (let i = 0; i < n; i++) stars.push({ x: Math.random(), y: Math.pow(Math.random(), 1.6) * 0.8, r: rand(0.4, 1.5), p: rand(0, 6.28), sp: rand(0.5, 2) });
+    for (let i = 0; i < n; i++) {
+      const r = rand(0.4, 1.6);
+      stars.push({ x: Math.random(), y: Math.pow(Math.random(), 1.6) * 0.8, r, p: rand(0, 6.28), sp: rand(0.7, 2.4), big: r > 1.3 && Math.random() < 0.7 });
+    }
     bokeh = [];
     const nb = coarse ? 16 : 24;
     for (let i = 0; i < nb; i++) bokeh.push(newBokeh(rand(0.3, 1.05)));
@@ -127,9 +130,26 @@
     sctx.drawImage(skyBg, 0, 0);
     sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     sctx.fillStyle = '#fff';
+    // stars fade almost out and glow back; the bigger ones get a halo and a little sparkle
     for (const s of stars) {
-      sctx.globalAlpha = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(now * s.sp + s.p));
-      sctx.beginPath(); sctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); sctx.fill();
+      const tw = 0.5 + 0.5 * Math.sin(now * s.sp + s.p);
+      const a = 0.05 + 0.95 * tw * tw;
+      const sx = s.x * W, sy = s.y * H;
+      if (s.big) {
+        const hr = s.r * 7;
+        const gl = sctx.createRadialGradient(sx, sy, 0, sx, sy, hr);
+        gl.addColorStop(0, `rgba(255,230,245,${0.5 * a})`); gl.addColorStop(1, 'rgba(255,230,245,0)');
+        sctx.globalAlpha = 1; sctx.fillStyle = gl;
+        sctx.beginPath(); sctx.arc(sx, sy, hr, 0, Math.PI * 2); sctx.fill();
+        if (a > 0.55) {
+          const len = s.r * 6 * a;
+          sctx.globalAlpha = (a - 0.55) * 1.8; sctx.strokeStyle = '#fff'; sctx.lineWidth = 0.7;
+          sctx.beginPath(); sctx.moveTo(sx - len, sy); sctx.lineTo(sx + len, sy); sctx.moveTo(sx, sy - len); sctx.lineTo(sx, sy + len); sctx.stroke();
+        }
+        sctx.fillStyle = '#fff';
+      }
+      sctx.globalAlpha = a;
+      sctx.beginPath(); sctx.arc(sx, sy, s.r, 0, Math.PI * 2); sctx.fill();
     }
     sctx.globalAlpha = 1;
     // drifting pink bokeh lights
@@ -401,8 +421,43 @@
   function startReveal() {
     phase = 'reveal'; revealStart = now;
     initAmbient();
-    later(700, () => title.classList.add('show'));
-    later(3400, () => bottomBar.classList.add('show'));
+    // her name waits until the portrait is finished, then a butterfly writes it
+    later(3000, () => title.classList.add('eyebrow-in'));
+    later(3800, writeName);
+    later(7000, () => title.classList.add('filled'));
+    later(7900, () => title.classList.add('sub-in'));
+    later(9200, () => bottomBar.classList.add('show'));
+  }
+
+  const nameSvg = $('#nameSvg'), wipeRect = $('#wipeRect'), nameStroke = $('#nameStroke'), pen = $('#pen');
+  let penAnim = 0;
+  function writeName() {
+    let x0 = 0, x1 = 640;
+    try { const bb = nameStroke.getBBox(); if (bb.width > 0) { x0 = bb.x - 6; x1 = bb.x + bb.width + 12; } } catch (e) { /* use full width */ }
+    title.classList.add('writing');
+    pen.classList.remove('away'); pen.style.transform = ''; pen.classList.add('on');
+    const dur = 3600, t0 = performance.now();
+    const step = (ts) => {
+      const u = clamp((ts - t0) / dur, 0, 1), x = x0 + (x1 - x0) * easeInOut(u);
+      wipeRect.setAttribute('width', String(x));
+      const r = nameSvg.getBoundingClientRect(), sc = r.width / 640;
+      const yy = 88 + Math.sin(x * 0.06) * 26;
+      pen.style.left = `${r.left + x * sc}px`;
+      pen.style.top = `${r.top + yy * sc}px`;
+      if (u < 1) penAnim = requestAnimationFrame(step);
+      else {
+        wipeRect.setAttribute('width', '640');
+        pen.classList.add('away');
+        pen.style.transform = 'translate(70px, -140px) rotate(18deg)';
+      }
+    };
+    penAnim = requestAnimationFrame(step);
+  }
+  function resetTitle() {
+    cancelAnimationFrame(penAnim);
+    title.className = 'title';
+    wipeRect.setAttribute('width', '0');
+    pen.classList.remove('on', 'away'); pen.style.transform = '';
   }
   function stepPhases() {
     if (phase === 'build') {
@@ -573,7 +628,7 @@
   replayBtn.addEventListener('click', () => {
     closeLetter(false);
     timers.forEach(clearTimeout); timers.length = 0;
-    title.classList.remove('show'); bottomBar.classList.remove('show');
+    resetTitle(); bottomBar.classList.remove('show');
     paint.style.transform = '';
     ambient.length = 0;
     setTimeout(startBuild, 600);
